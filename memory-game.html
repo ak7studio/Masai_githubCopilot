@@ -9,10 +9,41 @@
         :root {
             --primary-color: #2196f3;
             --background-color: #f5f5f5;
+            --surface-color: #ffffff;
             --card-back: #1976d2;
             --card-front: #ffffff;
             --text-color: #333333;
+            --button-bg: var(--primary-color);
+            --button-text: #ffffff;
+            --button-hover: #1565c0;
+            --modal-bg: #ffffff;
+            --overlay-bg: rgba(0,0,0,0.5);
+            --score-bg: #ffffff;
+            --card-back-text: #ffffff;
+            --card-front-text: #333333;
+            --control-bg: #ffffff;
+            --control-text: var(--text-color);
             --success-color: #4caf50;
+            --card-border: rgba(0,0,0,0.1);
+        }
+
+        body.dark-theme {
+            --background-color: #121212;
+            --surface-color: #1e1e1e;
+            --card-back: #37474f;
+            --card-front: #263238;
+            --text-color: #eceff1;
+            --button-bg: #90caf9;
+            --button-text: #0d1b2a;
+            --button-hover: #64b5f6;
+            --modal-bg: #263238;
+            --overlay-bg: rgba(0,0,0,0.7);
+            --score-bg: #1f2933;
+            --card-back-text: #e3f2fd;
+            --card-front-text: #e0f7fa;
+            --control-bg: #1f2933;
+            --control-text: #eceff1;
+            --card-border: rgba(255,255,255,0.08);
         }
 
         * {
@@ -29,6 +60,7 @@
             line-height: 1.6;
             padding: 20px;
             min-height: 100vh;
+            transition: background-color 0.3s ease, color 0.3s ease;
         }
 
         /* Main container with max-width for larger screens */
@@ -54,11 +86,13 @@
             justify-content: space-around;
             flex-wrap: wrap;
             gap: 1rem;
-            background: white;
+            background: var(--control-bg);
+            color: var(--control-text);
             padding: 1rem;
             border-radius: 8px;
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
             margin-bottom: 2rem;
+            transition: background-color 0.3s ease, color 0.3s ease;
         }
 
         .stat {
@@ -72,6 +106,11 @@
 
         /* Grid size selector styles */
         .grid-selector {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
             text-align: center;
             margin-bottom: 2rem;
         }
@@ -80,19 +119,23 @@
             padding: 0.5rem 1rem;
             border: none;
             border-radius: 4px;
-            background: var(--primary-color);
-            color: white;
+            background: var(--button-bg);
+            color: var(--button-text);
             cursor: pointer;
             font-size: 1rem;
-            transition: background-color 0.3s ease;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        button.theme-btn {
+            min-width: 140px;
         }
 
         button:hover {
-            background-color: #1565c0;
+            background-color: var(--button-hover);
         }
 
         button.active {
-            background-color: #0d47a1;
+            background-color: var(--button-hover);
         }
 
         /* Game grid styles with responsive layout */
@@ -146,17 +189,18 @@
             align-items: center;
             justify-content: center;
             font-size: 2rem;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 4px var(--card-border);
         }
 
         .card-front {
             background: var(--card-front);
+            color: var(--card-front-text);
             transform: rotateY(180deg);
         }
 
         .card-back {
             background: var(--card-back);
-            color: white;
+            color: var(--card-back-text);
         }
 
         /* Win modal styles */
@@ -167,18 +211,20 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0,0,0,0.5);
+            background: var(--overlay-bg);
             justify-content: center;
             align-items: center;
         }
 
         .modal-content {
-            background: white;
+            background: var(--modal-bg);
+            color: var(--text-color);
             padding: 2rem;
             border-radius: 8px;
             text-align: center;
             max-width: 400px;
             width: 90%;
+            transition: background-color 0.3s ease, color 0.3s ease;
         }
 
         /* Best scores section */
@@ -190,9 +236,11 @@
         .scores-list {
             max-width: 600px;
             margin: 1rem auto;
-            background: white;
+            background: var(--score-bg);
+            color: var(--text-color);
             padding: 1rem;
             border-radius: 8px;
+            transition: background-color 0.3s ease, color 0.3s ease;
         }
 
         /* Responsive design adjustments */
@@ -240,6 +288,7 @@
         <div class="grid-selector">
             <button class="grid-btn active" data-size="4">4x4 Grid</button>
             <button class="grid-btn" data-size="6">6x6 Grid</button>
+            <button id="theme-toggle" class="theme-btn" aria-pressed="false">Dark Mode</button>
         </div>
 
         <!-- Game grid -->
@@ -277,6 +326,9 @@
             gameStarted: false
         };
 
+        // Theme state
+        const themeKey = 'memoryGameTheme';
+
         // DOM Elements
         const elements = {
             grid: document.querySelector('.game-grid'),
@@ -286,7 +338,8 @@
             modal: document.querySelector('.modal'),
             finalStats: document.querySelector('.final-stats'),
             gridButtons: document.querySelectorAll('.grid-btn'),
-            scoresList: document.querySelector('.scores-list')
+            scoresList: document.querySelector('.scores-list'),
+            themeToggle: document.querySelector('#theme-toggle')
         };
 
         // Card symbols (emojis) for both grid sizes
@@ -381,6 +434,28 @@
             } else {
                 elements.rating.textContent = '★☆☆';
             }
+        }
+
+        function applyTheme(theme) {
+            document.body.classList.toggle('dark-theme', theme === 'dark');
+            const isDark = theme === 'dark';
+            elements.themeToggle.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+            elements.themeToggle.setAttribute('aria-pressed', String(isDark));
+            try {
+                localStorage.setItem(themeKey, theme);
+            } catch (e) {
+                // Ignore localStorage errors for private mode or denied access
+            }
+        }
+
+        function loadTheme() {
+            let savedTheme = 'light';
+            try {
+                savedTheme = localStorage.getItem(themeKey) || 'light';
+            } catch (e) {
+                savedTheme = 'light';
+            }
+            applyTheme(savedTheme);
         }
 
         // Check for win condition and handle game completion
@@ -498,7 +573,13 @@
             });
         });
 
+        elements.themeToggle.addEventListener('click', () => {
+            const currentTheme = document.body.classList.contains('dark-theme') ? 'dark' : 'light';
+            applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+        });
+
         // Initialize game
+        loadTheme();
         updateScoresList();
         initializeGrid();
     </script>
